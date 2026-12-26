@@ -1,4 +1,4 @@
-# Schwab Trading Panel
+# Schwab Stock Automatic Trading Panel
 
 A Windows desktop panel, with a matching phone page, for trading through Charles Schwab / thinkorswim. It buys and sells with one click and watches your stops for you. The program is called TradingSys v3 inside the code.
 
