@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Trading Panel">
+<meta name="theme-color" content="#0E0F10">
+<meta name="format-detection" content="telephone=no">
+<title>Trading Panel</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" href="/icon-192.png">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="ticker-block">
+    <div class="ticker" id="ticker">—</div>
+    <div class="switches">
+      <button class="chip" id="switch" type="button" disabled>Switch</button>
+      <span id="recentChips"></span>
+      <button class="chip" id="switchOther" type="button" disabled>Other…</button>
+    </div>
+  </div>
+  <div class="state">
+    <div class="word" id="word">Connecting</div>
+    <div class="guard" id="guard"></div>
+  </div>
+  <button class="icon-btn" id="privacy" type="button" aria-pressed="false" aria-label="Hide private information">
+    <svg viewBox="0 0 24 24" aria-hidden="true" class="eye-open"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true" class="eye-shut"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a10.4 10.4 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+    <span id="privacyText">Privacy</span>
+  </button>
+</header>
+
+<p class="banner" id="banner" hidden></p>
+<p class="other-line" id="otherLine" hidden></p>
+
+<button class="ghost banner-btn" id="restartBackend" type="button" hidden>Restart backend</button>
+
+<main>
+  <section class="quote" aria-label="Price">
+    <div class="quote-row">
+      <div>
+        <div class="quote-label" id="quoteLabel">Last price</div>
+        <div class="price" id="price">—</div>
+        <div class="trade-at" id="tradeAt"></div>
+      </div>
+      <div class="holding">
+        <div class="position" id="position"></div>
+        <div class="pnl" id="pnl"></div>
+        <div class="avg" id="avg"></div>
+        <div class="gap" id="stopGap"></div>
+      </div>
+    </div>
+    <div class="chart-tabs" id="chartTabs" role="radiogroup" aria-label="Candle interval">
+      <button type="button" data-m="1" role="radio">1m</button><button type="button" data-m="3" role="radio">3m</button><button type="button" data-m="5" role="radio">5m</button>
+    </div>
+    <canvas id="chart" aria-label="Minute candles" role="img"></canvas>
+    <div class="chart-tip" id="chartTip" role="tooltip" hidden></div>
+    <div class="session"><span>Session time left</span><span class="countdown" id="countdown">--:--:--</span><span class="session-end" id="sessionEnd"></span></div>
+  </section>
+
+  <section class="card running" id="running">
+    <h2>Active</h2>
+    <p class="rule" id="activeText">—</p>
+    <button class="ghost" id="cancel" type="button" hidden>Cancel rule</button>
+  </section>
+
+  <section class="card">
+    <h2><span class="idx">01</span>Order</h2>
+    <div class="field-row">
+      <label for="qty">Shares</label>
+      <span class="qty-wrap"><input id="qty" class="num-input" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="10"><span class="qty-mask" id="qtyMask" hidden>*</span><span class="qty-mask" id="qtyMax" hidden>—</span></span>
+      <div class="presets" id="presets">
+        <button type="button" data-q="10">10</button><button type="button" data-q="20">20</button><button type="button" data-q="50">50</button><button type="button" data-q="100">100</button><button type="button" id="maxBtn" aria-pressed="false" aria-label="Buy the most with available funds (Max)">Max</button>
+      </div>
+    </div>
+    <p class="hint" id="maxNote" hidden></p>
+    <div class="actions">
+      <button class="act buy" id="buy" type="button" disabled>Buy</button>
+      <button class="act sell" id="close" type="button" disabled>Sell all</button>
+    </div>
+    <div class="field-row">
+      <span class="field-label" id="stopLabel">Stop after buy</span>
+      <div class="segment" id="stopKind" aria-label="Automatic stop after buying (Price can be combined with 3m / 5m low)">
+        <button type="button" data-bit="0">None</button><button type="button" data-bit="1">Price</button><button type="button" data-bit="2">3m low</button><button type="button" data-bit="4">5m low</button>
+      </div>
+    </div>
+    <div class="field-row" id="stopPriceRow" hidden>
+      <label for="stopPrice">Stop price</label>
+      <input id="stopPrice" class="num-input wide" inputmode="decimal" autocomplete="off" placeholder="sell below this after buying">
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="idx">02</span>Stops</h2>
+    <div class="field-row">
+      <button class="outline" id="priceStop" type="button" disabled>Price stop</button>
+      <span class="field-label short">Below</span>
+      <input id="threshold" class="num-input wide" inputmode="decimal" autocomplete="off">
+    </div>
+    <div class="low-row">
+      <button class="outline" id="lower" type="button" disabled>3-min low stop</button>
+      <span class="low-info" id="lowerInfo"></span>
+    </div>
+    <div class="low-row">
+      <button class="outline" id="lower5" type="button" disabled>5-min low stop</button>
+      <span class="low-info" id="lowerInfo5"></span>
+    </div>
+    
+    <div class="field-row">
+      <input id="trailPercent" class="num-input" inputmode="decimal" placeholder="Trail %"><button class="outline" id="trailSet" type="button">Set / edit trail</button>
+      <div id="trailInfo" class="low-info"></div>
+    </div>
+    <div class="field-row">
+      <span class="field-label">Low-stop level</span>
+      <div class="segment" id="buffer" role="radiogroup" aria-label="Low-stop level">
+        <button type="button" data-v="atr" role="radio">ATR buffer</button><button type="button" data-v="none" role="radio">At the low</button>
+      </div>
+    </div>
+    <div class="field-row">
+      <span class="field-label">Candles</span>
+      <div class="segment five" id="source" role="radiogroup" aria-label="Candles">
+        <button type="button" data-v="auto" role="radio">Auto</button><button type="button" data-v="tradingview" role="radio">TV</button><button type="button" data-v="opend" role="radio">OpenD</button><button type="button" data-v="schwab" role="radio" aria-label="Schwab bars">Schwab</button><button type="button" data-v="trades" role="radio" aria-label="Schwab trades">Trades</button>
+      </div>
+    </div>
+    <p class="hint" id="sourceInfo"></p>
+    <div class="field-row">
+      <span class="field-label">Order route</span>
+      <div class="segment" id="route" role="radiogroup" aria-label="Order route">
+        <button type="button" data-v="auto" role="radio">Auto</button><button type="button" data-v="web" role="radio">Web</button>
+      </div>
+    </div>
+    <p class="hint" id="routeInfo"></p>
+    <div class="rule-line"></div>
+    <h3>Breakout buy</h3>
+    <div class="field-row">
+      <button class="outline" id="breakout" type="button" disabled>Breakout buy</button>
+      <span class="field-label short">Above</span>
+      <input id="breakoutThreshold" class="num-input wide" inputmode="decimal" autocomplete="off">
+    </div>
+  </section>
+
+  <section class="card more">
+    <button class="more-toggle" id="moreToggle" type="button" aria-expanded="false">More</button>
+    <div id="moreBody" hidden>
+      <div class="field-row">
+        <label for="limit">Limit protection</label>
+        <input id="limit" class="num-input wide" inputmode="decimal" autocomplete="off">
+      </div>
+      <div class="field-row">
+        <label for="watch">Watch for only</label>
+        <input id="watch" class="num-input" inputmode="numeric" pattern="[0-9]*" autocomplete="off">
+        <span class="field-label short">min</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card log-card">
+    <h2>Log</h2>
+    <ol class="log" id="log"></ol>
+  </section>
+</main>
+
+<footer class="foot">
+  <button class="ghost" id="repair" type="button" disabled>Repair</button>
+  <span class="account" id="account"></span>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+# TradingSys shared edition v2 → v3 | Changelog for the upgrade assistant
+
+**Only want better stability? P0 is enough.** Do not copy the whole v3 directory over a v2 that the user has already customized. All files below are relative to `trade/`. Migrate behavior and tests first, and keep the local broker, market data, credentials, notifications, trading hours and risk configuration. If only the customized version exists and the original v2 does not, check feature by feature; a matching file name does not mean that the file can be replaced.
+
+## You can send this straight to an AI
+
+> First compare my version with v3, read-only. List what is already there, what is missing and what conflicts, and propose a minimal migration plan. In a separate copy, add failing tests before making changes. Handle P0 first; add optional features only after I confirm. Do not read out or upload my keys, account, fills or logs. Do not start live trading, place or cancel orders, restart a backend that is protecting a position, or turn on Max automatically. Deliver the list of changes, offline test results, unverified items and rollback steps.
+
+## P0 | First handle the paths that may trade twice or lose protection
+
+| Upgrade | Modules to compare | Behavior that must be verified |
+|---|---|---|
+| Order identity, lost receipts and late fills | `order-resident.cjs`, `recover-send.cjs`, `schwab-orders.cjs`, `schwab-fills.cjs` | Prefer the real order ID when there is one. Without a receipt, never cancel and resend automatically on the strength of a candidate that is only unique for the moment. An order that is still working must not be unlocked by a timeout. Orders with the same quantity but different limit prices are not mixed up; multiple fills are weighted by shares. |
+| Position and orders out of sync | `position-check.cjs`, `order-route.cjs`, `page-resident.cjs`, `schwab-position.cjs` | A row missing on the web page does not mean flat. A late partial buy only gets the originally authorized stop for the confirmed fill. If the position has not been reduced yet after a sell, do not sell again based on the old number. |
+| Sell-all and add-on buys exclude each other | `order-resident.cjs`, `pending-authority.cjs`, `resident-local.cjs` | A failed sell-all keeps the original stop. After a successful sell-all, an add-on buy that was still checking funds must not open a new position. A clear "not executed" only clears the matching command; unknown results keep being reconciled. |
+| Low stop and protection across restarts | `lower-low.cjs`, `stop-one.cjs`, `trailing-stop.cjs`, `resident-local.cjs` | When a data-source switch temporarily gives no new low, keep the reference already in effect, and do not trigger on wicks from before arming. Apply the latest stop after an asynchronous read. Test starting at 19:59:59 US Eastern and becoming ready after 20:00. Restore a valid reference within the same session, recalculate after a rollover, and never revive a triggered or expired command. |
+
+**Across brokers**: v2 mainly executes through the web page; v3 adds API routing. If you already have an adapter for another broker, first use simulated responses to align account, symbol, side, order ID, quantity, limit price, time precision, open orders, partial fills and final states. Do not copy Schwab's fields, error codes or trading hours. If there is no independent way to query positions or orders, mark it as unsupported; do not substitute zero or success for unknown. When you migrate one part on its own, bring along the modules and JSON files it references. Whether to enable a new feature and whether its dependency is needed are separate questions.
+
+## P1 | Features to enable as needed
+
+- **Several symbols resident at once**: `channels.cjs` and `pinned-symbols.json`, together with the supervisor, the executor and both UIs. Each pinned symbol has its own pipe, status, rules and trading page; all other symbols share `trade`. If you had a single channel, start with an empty `pinned` array. Do not copy old rules into several channels. Switching the pinned view must not cancel the original stop.
+- **Trailing stop and candle sources**: `trailing-close.cjs`, `trailing-stop.cjs`, `bars-feed.cjs`, `opend-bars.py`, `tradingview-bars.cjs`, `chart-repair.cjs`. The trailing stop is judged at the minute close, unlike the intraday price line. First check whether candle times mark the open or the close and how missing minutes are handled, then connect source switching and charts.
+- **Fixed-price Max**: `max-quantity.cjs`, `max-order-coverage.cjs`, `max-buy-config.json`, checked together with routing, broker orders and the forms on both ends. It budgets cash only and does not use margin buying power. Decide whether to enable it only after verifying how fresh the funds data is, the cash tied up in open orders, the LIMIT order at the same price, and that manually entered quantities are unaffected.
+- **Phone and desktop working together**: `mobile-server.cjs`, `mobile-start.ps1`, `mobile/`, `panel.ps1`, `panel-core.ps1`. Prompt only when a waiting rule is really being replaced. The supervisor checks `fromSymbol` and `fromRuleId`, and a switch waits for the new target to be ready with fresh status. If the channel or symbol changes while a stop is being dragged, the drag must be voided. The phone is not a separate, independent order engine.
+
+## Delivery and rollback
+
+1. Save a snapshot of the old code and configuration. Run the four simulated test files as described in the README, and keep your existing local tests; old tests that are not in the new package are not a list of tests to delete.
+2. Use a local simulator to test protection across sessions, isolation between two channels, a switch refused from the phone, disconnections and broker errors. Record the paths that are not covered yet. Before delivery, confirm that live authorization is not granted by default.
+3. Before switching versions, the user checks positions, open orders, protection rules and operations awaiting reconciliation. Never let two backends accept orders at the same time. A rollback only restores code and configuration; it does not replay past commands, and old state must not overwrite the broker's current facts.

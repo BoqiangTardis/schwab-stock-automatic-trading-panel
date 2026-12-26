@@ -1,0 +1,9 @@
+# Runtime data: may contain account, position and trade information
+output/
+
+# Local secrets and leftovers
+.env
+.env.*
+*.log
+__pycache__/
+node_modules/
