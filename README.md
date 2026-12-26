@@ -68,4 +68,4 @@ Search for `<<` to find the values you still need to configure. The `output/` di
 
 ## Author
 
-[BoqiangChen815](https://github.com/BoqiangChen815)
+[BoqiangSemtex](https://github.com/BoqiangSemtex)
